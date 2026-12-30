@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+.vs/
+.vscode/
+*.user
+
+spt-path.txt
+spt41-path.txt
+oldReference/
+Bind in Container Files/

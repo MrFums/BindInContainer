@@ -1,41 +1,54 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>netstandard2.1</TargetFramework>
+        <TargetFramework Condition="'$(SptIs5)' == 'true'">net10.0</TargetFramework>
+        <TargetFramework Condition="'$(SptIs41)' == 'true'">netstandard2.1</TargetFramework>
         <AssemblyName>BindInContainer</AssemblyName>
         <RootNamespace>BindInContainer</RootNamespace>
         <LangVersion>latest</LangVersion>
         <Nullable>disable</Nullable>
-        <Version>1.0.2</Version>
-        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Version>1.1.0</Version>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+        <DebugType>none</DebugType>
         <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
-    </PropertyGroup>
-
-    <PropertyGroup>
-        <GameDir Condition=" '$(GameDir)' == '' ">C:\SPT</GameDir>
-        <Managed>$(GameDir)\EscapeFromTarkov_Data\Managed</Managed>
-        <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
-        <SptPlugins>$(GameDir)\BepInEx\plugins\spt</SptPlugins>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+        <DefineConstants Condition="'$(SptIs5)' == 'true'">$(DefineConstants);SPT5</DefineConstants>
+        <DefineConstants Condition="'$(SptIs41)' == 'true'">$(DefineConstants);SPT41</DefineConstants>
+        <Managed>$(SPTPath)/EscapeFromTarkov_Data/Managed</Managed>
+        <BepInEx>$(SPTPath)/BepInEx</BepInEx>
     </PropertyGroup>
 
     <ItemGroup>
         <Compile Include="Plugin.cs" />
         <Compile Include="ContainerBinding.cs" />
+        <Compile Include="Interop.Spt5.cs" Condition="'$(SptIs5)' == 'true'" />
+        <Compile Include="Interop.Spt41.cs" Condition="'$(SptIs41)' == 'true'" />
     </ItemGroup>
 
-    <ItemGroup>
-        <Reference Include="Assembly-CSharp" HintPath="$(Managed)\Assembly-CSharp.dll" Private="false" />
-        <Reference Include="ItemComponent.Types" HintPath="$(Managed)\ItemComponent.Types.dll" Private="false" />
-        <Reference Include="UnityEngine" HintPath="$(Managed)\UnityEngine.dll" Private="false" />
-        <Reference Include="UnityEngine.CoreModule" HintPath="$(Managed)\UnityEngine.CoreModule.dll" Private="false" />
-        <Reference Include="BepInEx" HintPath="$(BepInExCore)\BepInEx.dll" Private="false" />
-        <Reference Include="0Harmony" HintPath="$(BepInExCore)\0Harmony.dll" Private="false" />
-        <Reference Include="spt-reflection" HintPath="$(SptPlugins)\spt-reflection.dll" Private="false" />
+    <ItemGroup Condition="'$(SptIs5)' == 'true'">
+        <Reference Include="$(BepInEx)/core/BepInEx.Core.dll" Private="false" />
+        <Reference Include="$(BepInEx)/core/BepInEx.Unity.IL2CPP.dll" Private="false" />
+        <Reference Include="$(BepInEx)/core/Il2CppInterop.Runtime.dll" Private="false" />
+        <Reference Include="$(BepInEx)/core/Il2CppInterop.Common.dll" Private="false" />
+        <Reference Include="$(BepInEx)/core/0Harmony.dll" Private="false" />
+        <Reference Include="$(BepInEx)/plugins/sptushonka/SPTushonka.Reflection.dll" Private="false" />
+        <Reference Include="$(BepInEx)/interop/*.dll" Private="false" />
     </ItemGroup>
 
-    <Target Name="DeployToGame" AfterTargets="AfterBuild">
-        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins" ContinueOnError="true" />
+    <ItemGroup Condition="'$(SptIs41)' == 'true'">
+        <Reference Include="$(Managed)/Assembly-CSharp.dll" Private="false" />
+        <Reference Include="$(Managed)/ItemComponent.Types.dll" Private="false" />
+        <Reference Include="$(Managed)/UnityEngine.dll" Private="false" />
+        <Reference Include="$(Managed)/UnityEngine.CoreModule.dll" Private="false" />
+        <Reference Include="$(BepInEx)/core/BepInEx.dll" Private="false" />
+        <Reference Include="$(BepInEx)/core/0Harmony.dll" Private="false" />
+        <Reference Include="$(BepInEx)/plugins/spt/spt-reflection.dll" Private="false" />
+    </ItemGroup>
+
+    <Target Name="CheckSpt" BeforeTargets="ResolveAssemblyReferences">
+        <Error Condition="'$(SptIs5)' != 'true' And '$(SptIs41)' != 'true'" Text="-p:Spt takes 5.0 or 4.1, not '$(Spt)'." />
+        <Error Condition="'$(SPTPath)' == ''" Text="Put your SPT $(Spt) folder in $([System.IO.Path]::GetFileName('$(SptPathFile)')), or build with -p:SPTPath=&quot;C:\path\to\SPT&quot;" />
     </Target>
 </Project>

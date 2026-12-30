@@ -2,7 +2,6 @@ using System.Linq;
 using System.Reflection;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
 
 namespace BindInContainer;
 
@@ -17,25 +16,28 @@ internal static class ContainerBinding
             return false;
         }
 
-        if (item is not (Meds or FoodDrink or ThrowWeap or Weapon or Compass or PortableRangeFinder or RadioTransmitter)
+        if (!item.Is<Meds>() && !item.Is<FoodDrink>() && !item.Is<ThrowWeap>() && !item.Is<Weapon>()
+            && !item.Is<Compass>() && !item.Is<PortableRangeFinder>() && !item.Is<RadioTransmitter>()
             && item.GetItemComponent<KnifeComponent>() == null)
         {
             return false;
         }
 
-        if (item is CompoundItem compound && compound.MissingVitalParts.Any())
+        var compound = item.TryCast<CompoundItem>();
+        if (compound != null && Interop.HasMissingParts(compound))
         {
             return false;
         }
 
         var address = item.CurrentAddress;
-        while (address != null && address is not OwnerItself)
+        while (address != null && !address.Is<OwnerItself>())
         {
             var parent = address.Container.ParentItem;
-            if (parent == controller.Inventory.Equipment)
+            if (Interop.Same(parent, controller.Inventory.Equipment))
             {
-                return address.Container is Slot slot
-                    && slot.ContainedItem != item
+                var slot = address.Container.TryCast<Slot>();
+                return slot != null
+                    && !Interop.Same(slot.ContainedItem, item)
                     && Slots.Contains(slot.ID)
                     && controller.Examined(item);
             }
